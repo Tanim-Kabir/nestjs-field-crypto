@@ -37,3 +37,5 @@ These choices were made while creating the `nestjs-field-crypto` package.
 17. **Decrypt failures.** Tampered ciphertext, a different master key, or malformed `enc:v1` data throws `FieldCryptoError` and does not return ciphertext as plaintext when decrypt was requested. Those errors include the failed ciphertext and the table name.
 
 18. **Cassandra connections.** The package does not open a database connection. Bootstrap wraps the default Cassandra `Connection` and any other loaded Cassandra connection objects it finds. Named connection tokens are not hardcoded.
+
+19. **DTO value encryption.** `encryptValue()` and `decryptValue()` encrypt one string with the master key. They do not use a column type, HMAC, or Cassandra wrap.

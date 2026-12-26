@@ -35,6 +35,10 @@ async function main() {
   if (service.decrypt(nidCipher, 'nid') !== '1234567890') {
     throw new Error('nid round-trip failed');
   }
+  const dtoCipher = service.encryptValue('dto-secret');
+  if (service.decryptValue(dtoCipher) !== 'dto-secret') {
+    throw new Error('DTO master-key round-trip failed');
+  }
   if (hmac !== service.hmacNid('1234567890')) {
     throw new Error('hmac is not stable');
   }

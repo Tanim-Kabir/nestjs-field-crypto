@@ -183,6 +183,33 @@ describe('FieldCryptoService', () => {
     );
   });
 
+  it('encrypts and decrypts a single DTO string with the master key', () => {
+    const cipher = service.encryptValue('dto-secret');
+
+    expect(String(cipher).startsWith('enc:v1:')).toBe(true);
+    expect(cipher).not.toEqual(service.encryptValue('dto-secret'));
+    expect(service.decryptValue(cipher)).toBe('dto-secret');
+    expect(service.encryptValue(cipher)).toBe(cipher);
+    expect(service.decryptValue('plain-dto')).toBe('plain-dto');
+  });
+
+  it('keeps DTO master-key ciphertext separate from column keys', () => {
+    const dtoCipher = service.encryptValue('secret-pass');
+    const columnCipher = service.encrypt('secret-pass', 'password');
+
+    expect(() => service.decrypt(dtoCipher, 'password')).toThrow(FieldCryptoError);
+    expect(() => service.decryptValue(columnCipher)).toThrow(FieldCryptoError);
+  });
+
+  it('returns the failed ciphertext when DTO decrypt fails', () => {
+    const cipher = String(service.encryptValue('dto-secret'));
+    const tampered = `${cipher.slice(0, -2)}aa`;
+
+    expect(() => service.decryptValue(tampered)).toThrow(
+      `Cannot decrypt the encrypted value. The ciphertext was changed or cannot be opened with this key. Ciphertext: ${tampered}.`,
+    );
+  });
+
   it('recomputes password HMAC after the value is already encrypted', () => {
     const record: any = { password: '12345' };
     const fields = [

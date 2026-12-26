@@ -201,12 +201,40 @@ describe('FieldCryptoService', () => {
     expect(() => service.decryptValue(columnCipher)).toThrow(FieldCryptoError);
   });
 
+  it('encrypts and decrypts a DTO value with an optional type key', () => {
+    const passwordCipher = service.encryptValue('secret-pass', 'password');
+    const nidCipher = service.encryptValue('1234567890', 'nid');
+
+    expect(service.decryptValue(passwordCipher, 'password')).toBe('secret-pass');
+    expect(service.decryptValue(nidCipher, 'nid')).toBe('1234567890');
+    expect(service.decrypt(passwordCipher, 'password')).toBe('secret-pass');
+    expect(service.decryptValue(service.encrypt('secret-pass', 'password'), 'password')).toBe(
+      'secret-pass',
+    );
+  });
+
   it('returns the failed ciphertext when DTO decrypt fails', () => {
     const cipher = String(service.encryptValue('dto-secret'));
     const tampered = `${cipher.slice(0, -2)}aa`;
 
     expect(() => service.decryptValue(tampered)).toThrow(
       `Cannot decrypt the encrypted value. The ciphertext was changed or cannot be opened with this key. Ciphertext: ${tampered}.`,
+    );
+  });
+
+  it('returns the failed ciphertext when a typed DTO value is opened with the wrong key', () => {
+    const masterCipher = String(service.encryptValue('secret-pass'));
+    const passwordCipher = String(service.encryptValue('secret-pass', 'password'));
+    const nidCipher = String(service.encryptValue('1234567890', 'nid'));
+
+    expect(() => service.decryptValue(masterCipher, 'password')).toThrow(
+      `Cannot decrypt "password". The ciphertext was changed or cannot be opened with this key. Ciphertext: ${masterCipher}.`,
+    );
+    expect(() => service.decryptValue(passwordCipher)).toThrow(
+      `Cannot decrypt the encrypted value. The ciphertext was changed or cannot be opened with this key. Ciphertext: ${passwordCipher}.`,
+    );
+    expect(() => service.decryptValue(nidCipher, 'password')).toThrow(
+      `Cannot decrypt "password". The ciphertext was changed or cannot be opened with this key. Ciphertext: ${nidCipher}.`,
     );
   });
 

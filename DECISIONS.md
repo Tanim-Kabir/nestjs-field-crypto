@@ -38,4 +38,4 @@ These choices were made while creating the `nestjs-field-crypto` package.
 
 18. **Cassandra connections.** The package does not open a database connection. Bootstrap wraps the default Cassandra `Connection` and any other loaded Cassandra connection objects it finds. Named connection tokens are not hardcoded.
 
-19. **DTO value encryption.** `encryptValue()` and `decryptValue()` encrypt one string with the master key. They do not use a column type, HMAC, or Cassandra wrap.
+19. **DTO value encryption.** `encryptValue()` and `decryptValue()` encrypt one string. If `type` is omitted, they use the master key. If `type` is passed, they use that type key. They do not use HMAC or Cassandra wrap.

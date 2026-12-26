@@ -149,7 +149,9 @@ Only decorated properties are encrypted. A column named `password` or `nid` stay
 
 ### DTO value encryption
 
-Use `encryptValue()` and `decryptValue()` when you only need to encrypt one string from a DTO. This path does not use a column type, HMAC, or Cassandra wrap. It encrypts with the master key from `FIELD_ENCRYPTION_KEY`.
+Use `encryptValue()` and `decryptValue()` when you only need to encrypt one string from a DTO. This path does not use HMAC or Cassandra wrap.
+
+If `type` is omitted, the master key from `FIELD_ENCRYPTION_KEY` is used. If `type` is passed, the value is encrypted and decrypted with that type key, for example `password` or `nid`.
 
 ```ts
 import { FieldCryptoService } from 'nestjs-field-crypto';
@@ -169,9 +171,23 @@ decryptDtoSecret(dto: { secret: string }) {
     secret: this.crypto.decryptValue(dto.secret),
   };
 }
+
+encryptDtoPassword(dto: { password: string }) {
+  return {
+    ...dto,
+    password: this.crypto.encryptValue(dto.password, 'password'),
+  };
+}
+
+decryptDtoPassword(dto: { password: string }) {
+  return {
+    ...dto,
+    password: this.crypto.decryptValue(dto.password, 'password'),
+  };
+}
 ```
 
-`encryptValue('dto-secret')` returns `enc:v1:...`. `decryptValue()` restores the original string. Column ciphertext created with `@Encrypted()` cannot be opened with `decryptValue()`, and DTO ciphertext cannot be opened with column `decrypt()`.
+`encryptValue('dto-secret')` returns `enc:v1:...`. `decryptValue()` restores the original string. Use the same optional `type` on encrypt and decrypt. A wrong key throws `FieldCryptoError` with the failed ciphertext.
 
 ### Field crypto types
 

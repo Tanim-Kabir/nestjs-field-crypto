@@ -56,7 +56,7 @@ export class FieldCryptoService {
     return isEncryptedValue(value);
   }
 
-  public encryptValue(plain: unknown): unknown {
+  public encryptValue(plain: unknown, type?: string): unknown {
     if (!this.enabled || plain === null || plain === undefined || plain === '') {
       return plain;
     }
@@ -65,10 +65,10 @@ export class FieldCryptoService {
       return plain;
     }
 
-    return this.sealPlaintext(String(plain), this.requireMasterKey());
+    return this.sealPlaintext(String(plain), this.keyForOptionalType(type));
   }
 
-  public decryptValue(value: unknown): unknown {
+  public decryptValue(value: unknown, type?: string): unknown {
     if (!this.enabled || value === null || value === undefined || value === '') {
       return value;
     }
@@ -77,8 +77,13 @@ export class FieldCryptoService {
       return value;
     }
 
+    const fieldType = this.optionalFieldType(type);
     try {
-      return this.openWithKey(value, this.requireMasterKey());
+      return this.openWithKey(
+        value,
+        this.keyForOptionalType(fieldType),
+        fieldType,
+      );
     } catch (error) {
       if (error instanceof FieldCryptoError) {
         this.logger.error(error.message);
@@ -428,6 +433,20 @@ export class FieldCryptoService {
       }
       throw this.fail(decryptErrorMessage(field, value, table));
     }
+  }
+
+  private optionalFieldType(type?: string): string | undefined {
+    if (type === undefined || type === null) {
+      return undefined;
+    }
+
+    const value = String(type).trim();
+    return value ? requireFieldType(value) : undefined;
+  }
+
+  private keyForOptionalType(type?: string): Buffer {
+    const fieldType = this.optionalFieldType(type);
+    return fieldType ? this.aesKey(fieldType) : this.requireMasterKey();
   }
 
   private requireMasterKey(): Buffer {

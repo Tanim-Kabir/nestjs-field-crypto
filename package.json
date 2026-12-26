@@ -1,0 +1,79 @@
+{
+  "name": "nestjs-field-crypto",
+  "version": "0.1.0",
+  "description": "NestJS field-level AES-256-GCM encryption with @Encrypted write decorators, Cassandra wrapping, HMAC lookup, query-option decrypt, and endpoint @Decrypt response fields.",
+  "keywords": [
+    "nestjs",
+    "encryption",
+    "aes-256-gcm",
+    "cassandra",
+    "field-encryption",
+    "hmac"
+  ],
+  "license": "MIT",
+  "main": "dist/index.js",
+  "types": "dist/index.d.ts",
+  "files": [
+    "dist",
+    "README.md",
+    "DECISIONS.md",
+    "LICENSE"
+  ],
+  "engines": {
+    "node": ">=14"
+  },
+  "scripts": {
+    "build": "tsc -p tsconfig.build.json",
+    "test": "jest --runInBand",
+    "test:smoke": "node test/dist-smoke.js",
+    "test:node14": "nvm use 14.21.3 && npm test",
+    "prepublishOnly": "npm run build"
+  },
+  "peerDependencies": {
+    "@iaminfinity/express-cassandra": ">=6",
+    "@nestjs/common": ">=7",
+    "@nestjs/config": ">=0.6",
+    "@nestjs/core": ">=7",
+    "reflect-metadata": ">=0.1.13",
+    "rxjs": ">=6"
+  },
+  "peerDependenciesMeta": {
+    "@iaminfinity/express-cassandra": {
+      "optional": true
+    },
+    "@nestjs/config": {
+      "optional": true
+    }
+  },
+  "devDependencies": {
+    "@iaminfinity/express-cassandra": "6.0.0",
+    "@nestjs/common": "7.6.15",
+    "@nestjs/config": "0.6.3",
+    "@nestjs/core": "7.6.15",
+    "@types/jest": "26.0.23",
+    "@types/node": "14.18.36",
+    "cassandra-driver": "3.6.0",
+    "jest": "26.6.3",
+    "reflect-metadata": "0.1.13",
+    "rxjs": "6.6.7",
+    "ts-jest": "26.5.6",
+    "typescript": "4.2.4"
+  },
+  "jest": {
+    "moduleFileExtensions": [
+      "js",
+      "json",
+      "ts"
+    ],
+    "rootDir": ".",
+    "testRegex": ".*\\.spec\\.ts$",
+    "transform": {
+      "^.+\\.(t|j)s$": "ts-jest"
+    },
+    "testEnvironment": "node",
+    "roots": [
+      "<rootDir>/src/",
+      "<rootDir>/test/"
+    ]
+  }
+}

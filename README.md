@@ -134,7 +134,7 @@ Encrypted columns must be stored as `text`, because ciphertext is a string. The 
 
 | Name | Required | Description |
 |---|---|---|
-| `FIELD_ENCRYPTION_KEY` | Yes, to enable encryption | Master key used to derive one AES key and one HMAC key for each decorator type |
+| `FIELD_ENCRYPTION_KEY` | Yes, to enable encryption | Master key used directly for DTO value encryption, and to derive one AES key and one HMAC key for each decorator type |
 
 ### `@Encrypted()` decorator
 
@@ -146,6 +146,32 @@ Encrypted columns must be stored as `text`, because ciphertext is a string. The 
 | `@Encrypted({ type: 'password', hmacField: 'hmac_password' })` | Encrypt the `password` column and write `hmac_password` on save/update |
 
 Only decorated properties are encrypted. A column named `password` or `nid` stays plaintext unless it has the decorator. The type must equal the property name. A mismatch throws `Encryption type "nid" must match the column name "participant_nid".`
+
+### DTO value encryption
+
+Use `encryptValue()` and `decryptValue()` when you only need to encrypt one string from a DTO. This path does not use a column type, HMAC, or Cassandra wrap. It encrypts with the master key from `FIELD_ENCRYPTION_KEY`.
+
+```ts
+import { FieldCryptoService } from 'nestjs-field-crypto';
+
+constructor(private readonly crypto: FieldCryptoService) {}
+
+encryptDtoSecret(dto: { secret: string }) {
+  return {
+    ...dto,
+    secret: this.crypto.encryptValue(dto.secret),
+  };
+}
+
+decryptDtoSecret(dto: { secret: string }) {
+  return {
+    ...dto,
+    secret: this.crypto.decryptValue(dto.secret),
+  };
+}
+```
+
+`encryptValue('dto-secret')` returns `enc:v1:...`. `decryptValue()` restores the original string. Column ciphertext created with `@Encrypted()` cannot be opened with `decryptValue()`, and DTO ciphertext cannot be opened with column `decrypt()`.
 
 ### Field crypto types
 

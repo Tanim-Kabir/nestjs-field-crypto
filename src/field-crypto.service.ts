@@ -56,6 +56,37 @@ export class FieldCryptoService {
     return isEncryptedValue(value);
   }
 
+  public encryptValue(plain: unknown): unknown {
+    if (!this.enabled || plain === null || plain === undefined || plain === '') {
+      return plain;
+    }
+
+    if (isEncryptedValue(plain)) {
+      return plain;
+    }
+
+    return this.sealPlaintext(String(plain), this.requireMasterKey());
+  }
+
+  public decryptValue(value: unknown): unknown {
+    if (!this.enabled || value === null || value === undefined || value === '') {
+      return value;
+    }
+
+    if (!isEncryptedValue(value)) {
+      return value;
+    }
+
+    try {
+      return this.openWithKey(value, this.requireMasterKey());
+    } catch (error) {
+      if (error instanceof FieldCryptoError) {
+        this.logger.error(error.message);
+      }
+      throw error;
+    }
+  }
+
   public encrypt(plain: unknown, type: string, field?: string): unknown {
     const fieldType = requireFieldType(type);
     requireTypeMatchesColumn(fieldType, field);
@@ -72,16 +103,7 @@ export class FieldCryptoService {
       return plain;
     }
 
-    const iv = randomBytes(IV_LENGTH);
-    const cipher = createCipheriv('aes-256-gcm', this.aesKey(fieldType), iv);
-    const ciphertext = Buffer.concat([
-      cipher.update(serialized, 'utf8'),
-      cipher.final(),
-    ]);
-    const tag = cipher.getAuthTag();
-    return (
-      FIELD_CRYPTO_PREFIX + Buffer.concat([iv, tag, ciphertext]).toString('base64')
-    );
+    return this.sealPlaintext(serialized, this.aesKey(fieldType));
   }
 
   public decrypt(
@@ -361,6 +383,28 @@ export class FieldCryptoService {
     field?: string,
     table?: string,
   ): string {
+    return this.openWithKey(value, this.aesKey(type), field, table);
+  }
+
+  private sealPlaintext(plain: string, key: Buffer): string {
+    const iv = randomBytes(IV_LENGTH);
+    const cipher = createCipheriv('aes-256-gcm', key, iv);
+    const ciphertext = Buffer.concat([
+      cipher.update(plain, 'utf8'),
+      cipher.final(),
+    ]);
+    const tag = cipher.getAuthTag();
+    return (
+      FIELD_CRYPTO_PREFIX + Buffer.concat([iv, tag, ciphertext]).toString('base64')
+    );
+  }
+
+  private openWithKey(
+    value: unknown,
+    key: Buffer,
+    field?: string,
+    table?: string,
+  ): string {
     const packed = Buffer.from(
       String(value).slice(FIELD_CRYPTO_PREFIX.length),
       'base64',
@@ -373,7 +417,7 @@ export class FieldCryptoService {
       const iv = packed.slice(0, IV_LENGTH);
       const tag = packed.slice(IV_LENGTH, IV_LENGTH + TAG_LENGTH);
       const ciphertext = packed.slice(IV_LENGTH + TAG_LENGTH);
-      const decipher = createDecipheriv('aes-256-gcm', this.aesKey(type), iv);
+      const decipher = createDecipheriv('aes-256-gcm', key, iv);
       decipher.setAuthTag(tag);
       return Buffer.concat([decipher.update(ciphertext), decipher.final()]).toString(
         'utf8',

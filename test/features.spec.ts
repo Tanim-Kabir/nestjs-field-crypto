@@ -36,6 +36,8 @@ describe('remaining nestjs-field-crypto features', () => {
     expect(disabled.isEnabled()).toBe(false);
     expect(disabled.encrypt('12345', 'password')).toBe('12345');
     expect(disabled.decrypt('12345', 'password')).toBe('12345');
+    expect(disabled.encryptValue('12345')).toBe('12345');
+    expect(disabled.decryptValue('12345')).toBe('12345');
   });
 
   it('accepts a 32-byte utf8 master key and a hashed fallback key', () => {

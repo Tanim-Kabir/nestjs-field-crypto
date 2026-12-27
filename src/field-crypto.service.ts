@@ -28,6 +28,7 @@ const TAG_LENGTH = 16;
 
 @Injectable()
 export class FieldCryptoService {
+  private static defaultService: FieldCryptoService | null = null;
   private readonly logger = new Logger(FieldCryptoService.name);
   private readonly enabled: boolean;
   private readonly masterKey: Buffer | null;
@@ -46,6 +47,23 @@ export class FieldCryptoService {
         'FIELD_ENCRYPTION_KEY is not set. Field encryption is disabled.',
       );
     }
+
+    FieldCryptoService.defaultService = this;
+  }
+
+  public static encryptValue(plain: unknown, type?: string): unknown {
+    return FieldCryptoService.getDefaultService().encryptValue(plain, type);
+  }
+
+  public static decryptValue(value: unknown, type?: string): unknown {
+    return FieldCryptoService.getDefaultService().decryptValue(value, type);
+  }
+
+  private static getDefaultService(): FieldCryptoService {
+    if (!FieldCryptoService.defaultService) {
+      FieldCryptoService.defaultService = new FieldCryptoService();
+    }
+    return FieldCryptoService.defaultService;
   }
 
   public isEnabled(): boolean {
@@ -460,5 +478,15 @@ export class FieldCryptoService {
 
   private fail(message: string): FieldCryptoError {
     return new FieldCryptoError(message);
+  }
+}
+
+export class Crypto {
+  public static encryptValue(plain: unknown, type?: string): unknown {
+    return FieldCryptoService.encryptValue(plain, type);
+  }
+
+  public static decryptValue(value: unknown, type?: string): unknown {
+    return FieldCryptoService.decryptValue(value, type);
   }
 }

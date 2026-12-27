@@ -1,5 +1,6 @@
 const {
   FieldCryptoService,
+  Crypto,
   Encrypted,
   EncryptedFieldRegistry,
   CassandraCryptoWrap,
@@ -42,6 +43,17 @@ async function main() {
   const typedDtoCipher = service.encryptValue('secret-pass', 'password');
   if (service.decryptValue(typedDtoCipher, 'password') !== 'secret-pass') {
     throw new Error('DTO type-key round-trip failed');
+  }
+  const staticDtoCipher = Crypto.encryptValue('dto-secret');
+  if (Crypto.decryptValue(staticDtoCipher) !== 'dto-secret') {
+    throw new Error('static DTO master-key round-trip failed');
+  }
+  const staticTypedCipher = FieldCryptoService.encryptValue(
+    'secret-pass',
+    'password',
+  );
+  if (FieldCryptoService.decryptValue(staticTypedCipher, 'password') !== 'secret-pass') {
+    throw new Error('static DTO type-key round-trip failed');
   }
   if (hmac !== service.hmacNid('1234567890')) {
     throw new Error('hmac is not stable');

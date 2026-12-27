@@ -11,6 +11,14 @@
     "hmac"
   ],
   "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/Tanim-Kabir/nestjs-field-crypto.git"
+  },
+  "homepage": "https://github.com/Tanim-Kabir/nestjs-field-crypto#readme",
+  "bugs": {
+    "url": "https://github.com/Tanim-Kabir/nestjs-field-crypto/issues"
+  },
   "main": "dist/index.js",
   "types": "dist/index.d.ts",
   "files": [

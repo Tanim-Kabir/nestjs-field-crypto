@@ -1,7 +1,7 @@
 import { Encrypted } from './encrypted.decorator';
 import { EncryptedFieldRegistry } from './encrypted-field.registry';
 import { FieldCryptoError } from './field-crypto.errors';
-import { FieldCryptoService } from './field-crypto.service';
+import { Crypto, FieldCryptoService } from './field-crypto.service';
 
 class ParticipantCryptoEntity {
   @Encrypted({ type: 'nid', hmacField: 'nid_hmac' })
@@ -220,6 +220,18 @@ describe('FieldCryptoService', () => {
     expect(() => service.decryptValue(tampered)).toThrow(
       `Cannot decrypt the encrypted value. The ciphertext was changed or cannot be opened with this key. Ciphertext: ${tampered}.`,
     );
+  });
+
+  it('encrypts and decrypts a DTO value without constructor injection', () => {
+    const cipher = Crypto.encryptValue('dto-secret');
+    const typedCipher = FieldCryptoService.encryptValue('secret-pass', 'password');
+
+    expect(String(cipher).startsWith('enc:v1:')).toBe(true);
+    expect(Crypto.decryptValue(cipher)).toBe('dto-secret');
+    expect(FieldCryptoService.decryptValue(cipher)).toBe('dto-secret');
+    expect(service.decryptValue(cipher)).toBe('dto-secret');
+    expect(Crypto.decryptValue(typedCipher, 'password')).toBe('secret-pass');
+    expect(service.decryptValue(typedCipher, 'password')).toBe('secret-pass');
   });
 
   it('returns the failed ciphertext when a typed DTO value is opened with the wrong key', () => {

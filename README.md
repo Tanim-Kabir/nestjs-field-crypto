@@ -189,6 +189,35 @@ decryptDtoPassword(dto: { password: string }) {
 
 `encryptValue('dto-secret')` returns `enc:v1:...`. `decryptValue()` restores the original string. Use the same optional `type` on encrypt and decrypt. A wrong key throws `FieldCryptoError` with the failed ciphertext.
 
+A DTO, helper, or other class can call the same methods without constructor injection:
+
+```ts
+import { Crypto } from 'nestjs-field-crypto';
+
+encryptDtoSecret(dto: { secret: string }) {
+  return {
+    ...dto,
+    secret: Crypto.encryptValue(dto.secret),
+  };
+}
+
+decryptDtoSecret(dto: { secret: string }) {
+  return {
+    ...dto,
+    secret: Crypto.decryptValue(dto.secret),
+  };
+}
+
+encryptDtoPassword(dto: { password: string }) {
+  return {
+    ...dto,
+    password: Crypto.encryptValue(dto.password, 'password'),
+  };
+}
+```
+
+`FieldCryptoService.encryptValue()` and `FieldCryptoService.decryptValue()` are the same static calls. After `CryptoModule` starts, they use the Nest `FieldCryptoService` instance. Before that, they read `FIELD_ENCRYPTION_KEY` from `process.env`.
+
 ### Field crypto types
 
 The type is the column name. Same column name shares keys. Different column names use different keys.
@@ -261,6 +290,7 @@ import {
   Decrypt,
   EncryptedFieldRegistry,
   FieldCryptoService,
+  Crypto,
   FieldCryptoError,
   FieldCryptoInterceptor,
   CassandraCryptoWrap,

@@ -1,6 +1,8 @@
 const {
   FieldCryptoService,
   Crypto,
+  getValueKind,
+  isEncryptedValue,
   Encrypted,
   EncryptedFieldRegistry,
   CassandraCryptoWrap,
@@ -54,6 +56,16 @@ async function main() {
   );
   if (FieldCryptoService.decryptValue(staticTypedCipher, 'password') !== 'secret-pass') {
     throw new Error('static DTO type-key round-trip failed');
+  }
+  const numberCipher = service.encryptValue(12345);
+  if (service.decryptValue(numberCipher) !== 12345) {
+    throw new Error('DTO number round-trip failed');
+  }
+  if (getValueKind(numberCipher) !== 'encrypted' || getValueKind(12345) !== 'number') {
+    throw new Error('getValueKind did not classify encrypted and number values');
+  }
+  if (!Crypto.isEncryptedValue(numberCipher) || isEncryptedValue(12345)) {
+    throw new Error('isEncryptedValue did not detect DTO ciphertext');
   }
   if (hmac !== service.hmacNid('1234567890')) {
     throw new Error('hmac is not stable');

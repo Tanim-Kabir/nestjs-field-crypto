@@ -38,6 +38,8 @@ These choices were made while creating the `nestjs-field-crypto` package.
 
 18. **Cassandra connections.** The package does not open a database connection. Bootstrap wraps the default Cassandra `Connection` and any other loaded Cassandra connection objects it finds. Named connection tokens are not hardcoded.
 
-19. **DTO value encryption.** `encryptValue()` and `decryptValue()` encrypt one string. If `type` is omitted, they use the master key. If `type` is passed, they use that type key. They do not use HMAC or Cassandra wrap.
+19. **DTO value encryption.** `encryptValue()` and `decryptValue()` encrypt one DTO value. If `type` is omitted, they use the master key. If `type` is passed, they use that type key. They do not use HMAC or Cassandra wrap. `decryptValue()` restores a string, number, or boolean. Older ciphertext that stored only text still decrypts as a string.
 
 20. **Static DTO encryption.** `Crypto.encryptValue()` / `Crypto.decryptValue()` and the matching `FieldCryptoService` static methods encrypt or decrypt one DTO value without constructor injection. They use the Nest `FieldCryptoService` instance after `CryptoModule` starts, or a default instance that reads `FIELD_ENCRYPTION_KEY` from `process.env`.
+
+21. **Value kind.** `getValueKind()` reports whether a value is `encrypted`, `string`, `number`, `boolean`, `empty`, or `other`. `Crypto.isEncryptedValue()` is the standalone encrypted check.

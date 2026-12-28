@@ -3,8 +3,85 @@ import { createHash, createHmac } from 'crypto';
 import { FIELD_CRYPTO_PREFIX, FIELD_CRYPTO_SALT } from './field-crypto.constants';
 import { EncryptedFieldRegistry } from './encrypted-field.registry';
 
+export type FieldCryptoValueKind =
+  | 'encrypted'
+  | 'string'
+  | 'number'
+  | 'boolean'
+  | 'empty'
+  | 'other';
+
+const DTO_VALUE_MARK = 'fc:v1:';
+
 export function isEncryptedValue(value: unknown): boolean {
   return typeof value === 'string' && value.startsWith(FIELD_CRYPTO_PREFIX);
+}
+
+export function getValueKind(value: unknown): FieldCryptoValueKind {
+  if (value === null || value === undefined || value === '') {
+    return 'empty';
+  }
+
+  if (isEncryptedValue(value)) {
+    return 'encrypted';
+  }
+
+  if (typeof value === 'string') {
+    return 'string';
+  }
+
+  if (typeof value === 'number') {
+    return 'number';
+  }
+
+  if (typeof value === 'boolean') {
+    return 'boolean';
+  }
+
+  return 'other';
+}
+
+export function serializeDtoPlain(plain: unknown): string {
+  if (typeof plain === 'number' && Number.isFinite(plain)) {
+    return `${DTO_VALUE_MARK}number:${plain}`;
+  }
+
+  if (typeof plain === 'boolean') {
+    return `${DTO_VALUE_MARK}boolean:${plain}`;
+  }
+
+  const text = String(plain);
+  if (typeof plain === 'string' && text.startsWith(DTO_VALUE_MARK)) {
+    return `${DTO_VALUE_MARK}string:${text}`;
+  }
+
+  return text;
+}
+
+export function restoreDtoPlain(plain: string): string | number | boolean {
+  if (!plain.startsWith(DTO_VALUE_MARK)) {
+    return plain;
+  }
+
+  const payload = plain.slice(DTO_VALUE_MARK.length);
+  if (payload.startsWith('number:')) {
+    const restored = Number(payload.slice('number:'.length));
+    return Number.isFinite(restored) ? restored : plain;
+  }
+
+  if (payload === 'boolean:true') {
+    return true;
+  }
+
+  if (payload === 'boolean:false') {
+    return false;
+  }
+
+  if (payload.startsWith('string:')) {
+    return payload.slice('string:'.length);
+  }
+
+  return plain;
 }
 
 export function resolveMasterKey(rawKey?: string): Buffer | null {

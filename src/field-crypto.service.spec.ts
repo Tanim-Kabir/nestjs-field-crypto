@@ -2,6 +2,7 @@ import { Encrypted } from './encrypted.decorator';
 import { EncryptedFieldRegistry } from './encrypted-field.registry';
 import { FieldCryptoError } from './field-crypto.errors';
 import { Crypto, FieldCryptoService } from './field-crypto.service';
+import { getValueKind } from './field-crypto.utils';
 
 class ParticipantCryptoEntity {
   @Encrypted({ type: 'nid', hmacField: 'nid_hmac' })
@@ -220,6 +221,31 @@ describe('FieldCryptoService', () => {
     expect(() => service.decryptValue(tampered)).toThrow(
       `Cannot decrypt the encrypted value. The ciphertext was changed or cannot be opened with this key. Ciphertext: ${tampered}.`,
     );
+  });
+
+  it('restores the original string, number, or boolean type after decryptValue', () => {
+    const textCipher = service.encryptValue('12345');
+    const numberCipher = service.encryptValue(12345);
+    const flagCipher = service.encryptValue(true);
+
+    expect(service.decryptValue(textCipher)).toBe('12345');
+    expect(service.decryptValue(numberCipher)).toBe(12345);
+    expect(service.decryptValue(flagCipher)).toBe(true);
+    expect(service.decryptValue(12345)).toBe(12345);
+  });
+
+  it('reports whether a value is encrypted, a string, or a number', () => {
+    const cipher = service.encryptValue('dto-secret');
+
+    expect(getValueKind(cipher)).toBe('encrypted');
+    expect(getValueKind('dto-secret')).toBe('string');
+    expect(getValueKind(12345)).toBe('number');
+    expect(service.getValueKind(cipher)).toBe('encrypted');
+    expect(Crypto.getValueKind('dto-secret')).toBe('string');
+    expect(FieldCryptoService.getValueKind(12345)).toBe('number');
+    expect(Crypto.isEncryptedValue(cipher)).toBe(true);
+    expect(Crypto.isEncryptedValue('dto-secret')).toBe(false);
+    expect(FieldCryptoService.isEncryptedValue(cipher)).toBe(true);
   });
 
   it('encrypts and decrypts a DTO value without constructor injection', () => {

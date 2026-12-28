@@ -187,7 +187,19 @@ decryptDtoPassword(dto: { password: string }) {
 }
 ```
 
-`encryptValue('dto-secret')` returns `enc:v1:...`. `decryptValue()` restores the original string. Use the same optional `type` on encrypt and decrypt. A wrong key throws `FieldCryptoError` with the failed ciphertext.
+`encryptValue('dto-secret')` returns `enc:v1:...`. `decryptValue()` restores the original string, number, or boolean. Use the same optional `type` on encrypt and decrypt. A wrong key throws `FieldCryptoError` with the failed ciphertext.
+
+Use `getValueKind()` to see whether a value is encrypted, a string, a number, or another kind:
+
+```ts
+import { getValueKind } from 'nestjs-field-crypto';
+
+getValueKind(dto.secret); // 'encrypted' | 'string' | 'number' | 'boolean' | 'empty' | 'other'
+```
+
+`Crypto.getValueKind()` and `FieldCryptoService.getValueKind()` are the same check.
+
+`Crypto.isEncryptedValue(user.password)` returns `true` when the value is `enc:v1:` ciphertext. The standalone `isEncryptedValue()` function does the same check.
 
 A DTO, helper, or other class can call the same methods without constructor injection:
 
@@ -291,6 +303,8 @@ import {
   EncryptedFieldRegistry,
   FieldCryptoService,
   Crypto,
+  getValueKind,
+  isEncryptedValue,
   FieldCryptoError,
   FieldCryptoInterceptor,
   CassandraCryptoWrap,

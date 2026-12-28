@@ -15,11 +15,15 @@ import {
 } from './field-crypto.errors';
 import {
   deriveKey,
+  FieldCryptoValueKind,
+  getValueKind,
   isEncryptedValue,
   looksLikeIsoDate,
   resolveMasterKey,
   restoreDob,
+  restoreDtoPlain,
   serializeDob,
+  serializeDtoPlain,
   shouldPreserveSpecialObject,
 } from './field-crypto.utils';
 
@@ -51,12 +55,32 @@ export class FieldCryptoService {
     FieldCryptoService.defaultService = this;
   }
 
+  public static encryptValue(plain: string, type?: string): string;
+  public static encryptValue(plain: number, type?: string): string | number;
+  public static encryptValue(plain: boolean, type?: string): string | boolean;
+  public static encryptValue(plain: null, type?: string): null;
+  public static encryptValue(plain: undefined, type?: string): undefined;
+  public static encryptValue(plain: unknown, type?: string): unknown;
   public static encryptValue(plain: unknown, type?: string): unknown {
     return FieldCryptoService.getDefaultService().encryptValue(plain, type);
   }
 
+  public static decryptValue(value: string, type?: string): string | number | boolean;
+  public static decryptValue(value: number, type?: string): number;
+  public static decryptValue(value: boolean, type?: string): boolean;
+  public static decryptValue(value: null, type?: string): null;
+  public static decryptValue(value: undefined, type?: string): undefined;
+  public static decryptValue(value: unknown, type?: string): unknown;
   public static decryptValue(value: unknown, type?: string): unknown {
     return FieldCryptoService.getDefaultService().decryptValue(value, type);
+  }
+
+  public static getValueKind(value: unknown): FieldCryptoValueKind {
+    return getValueKind(value);
+  }
+
+  public static isEncryptedValue(value: unknown): boolean {
+    return isEncryptedValue(value);
   }
 
   private static getDefaultService(): FieldCryptoService {
@@ -74,6 +98,16 @@ export class FieldCryptoService {
     return isEncryptedValue(value);
   }
 
+  public getValueKind(value: unknown): FieldCryptoValueKind {
+    return getValueKind(value);
+  }
+
+  public encryptValue(plain: string, type?: string): string;
+  public encryptValue(plain: number, type?: string): string | number;
+  public encryptValue(plain: boolean, type?: string): string | boolean;
+  public encryptValue(plain: null, type?: string): null;
+  public encryptValue(plain: undefined, type?: string): undefined;
+  public encryptValue(plain: unknown, type?: string): unknown;
   public encryptValue(plain: unknown, type?: string): unknown {
     if (!this.enabled || plain === null || plain === undefined || plain === '') {
       return plain;
@@ -83,9 +117,15 @@ export class FieldCryptoService {
       return plain;
     }
 
-    return this.sealPlaintext(String(plain), this.keyForOptionalType(type));
+    return this.sealPlaintext(serializeDtoPlain(plain), this.keyForOptionalType(type));
   }
 
+  public decryptValue(value: string, type?: string): string | number | boolean;
+  public decryptValue(value: number, type?: string): number;
+  public decryptValue(value: boolean, type?: string): boolean;
+  public decryptValue(value: null, type?: string): null;
+  public decryptValue(value: undefined, type?: string): undefined;
+  public decryptValue(value: unknown, type?: string): unknown;
   public decryptValue(value: unknown, type?: string): unknown {
     if (!this.enabled || value === null || value === undefined || value === '') {
       return value;
@@ -97,10 +137,12 @@ export class FieldCryptoService {
 
     const fieldType = this.optionalFieldType(type);
     try {
-      return this.openWithKey(
-        value,
-        this.keyForOptionalType(fieldType),
-        fieldType,
+      return restoreDtoPlain(
+        this.openWithKey(
+          value,
+          this.keyForOptionalType(fieldType),
+          fieldType,
+        ),
       );
     } catch (error) {
       if (error instanceof FieldCryptoError) {
@@ -482,11 +524,31 @@ export class FieldCryptoService {
 }
 
 export class Crypto {
+  public static encryptValue(plain: string, type?: string): string;
+  public static encryptValue(plain: number, type?: string): string | number;
+  public static encryptValue(plain: boolean, type?: string): string | boolean;
+  public static encryptValue(plain: null, type?: string): null;
+  public static encryptValue(plain: undefined, type?: string): undefined;
+  public static encryptValue(plain: unknown, type?: string): unknown;
   public static encryptValue(plain: unknown, type?: string): unknown {
     return FieldCryptoService.encryptValue(plain, type);
   }
 
+  public static decryptValue(value: string, type?: string): string | number | boolean;
+  public static decryptValue(value: number, type?: string): number;
+  public static decryptValue(value: boolean, type?: string): boolean;
+  public static decryptValue(value: null, type?: string): null;
+  public static decryptValue(value: undefined, type?: string): undefined;
+  public static decryptValue(value: unknown, type?: string): unknown;
   public static decryptValue(value: unknown, type?: string): unknown {
     return FieldCryptoService.decryptValue(value, type);
+  }
+
+  public static getValueKind(value: unknown): FieldCryptoValueKind {
+    return getValueKind(value);
+  }
+
+  public static isEncryptedValue(value: unknown): boolean {
+    return isEncryptedValue(value);
   }
 }

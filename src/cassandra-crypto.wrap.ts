@@ -179,7 +179,10 @@ export class CassandraCryptoWrap {
       let result = await original(rewrite.query, rewrite.options);
 
       if (rewrite.usedHmac && wrap.isEmptyResult(result, isMany)) {
-        result = await original(query, wrap.stripDecryptOption(options));
+        result = await original(
+          query,
+          wrap.fallbackQueryOptions(query, options, model, rewrite),
+        );
       }
 
       const decrypted = wrap.decryptResult(result, model, rewrite.decryptFields);
@@ -433,24 +436,65 @@ export class CassandraCryptoWrap {
       nextQuery[field.hmacField] = hmac;
     }
 
-    let nextOptions = sanitizedOptions;
-    if (
-      hmacMatches.some((match) => match.field === 'nid') &&
-      sanitizedOptions?.materialized_view === 'participant_by_nid'
-    ) {
-      nextOptions = {
-        ...sanitizedOptions,
-        materialized_view: 'participant_by_nid_hmac',
-      };
-    }
-
     return {
       query: nextQuery,
-      options: nextOptions,
+      options: sanitizedOptions,
       hmacMatches,
       usedHmac: hmacMatches.length > 0,
       decryptFields,
     };
+  }
+
+  private fallbackQueryOptions(
+    query: any,
+    options: any,
+    model: any,
+    rewrite: QueryRewrite,
+  ): any {
+    const next = this.stripDecryptOption(options);
+    const viewName = next?.materialized_view;
+    if (!viewName || !rewrite.hmacMatches.length) {
+      return next;
+    }
+
+    const views = model?._properties?.schema?.materialized_views;
+    if (!views || !views[viewName]) {
+      return next;
+    }
+
+    const plaintextFields = rewrite.hmacMatches.map((match) => match.field);
+    if (this.viewSupportsFields(views[viewName], plaintextFields)) {
+      return next;
+    }
+
+    const replacement = Object.keys(views).find((name) =>
+      this.viewSupportsFields(views[name], plaintextFields),
+    );
+    const fallback = { ...next };
+    if (replacement) {
+      fallback.materialized_view = replacement;
+      return fallback;
+    }
+
+    delete fallback.materialized_view;
+    fallback.allow_filtering = true;
+    return fallback;
+  }
+
+  private viewSupportsFields(view: any, fields: string[]): boolean {
+    const keys = this.viewPartitionKeys(view);
+    return fields.every((field) => keys.includes(field));
+  }
+
+  private viewPartitionKeys(view: any): string[] {
+    const key = view?.key;
+    if (!Array.isArray(key) || !key.length) {
+      return [];
+    }
+    if (Array.isArray(key[0])) {
+      return [...key[0], ...key.slice(1)].map((item) => String(item));
+    }
+    return key.map((item) => String(item));
   }
 
   private encryptPayloadSync(payload: any, model?: any): any {

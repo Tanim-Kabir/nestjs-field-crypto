@@ -250,7 +250,7 @@ HKDF salt is `nestjs-field-crypto-v1`. Each column name gets its own AES key and
 | HTTP request | Body stays plaintext. The interceptor does not encrypt or decrypt requests |
 | Cassandra save/update | Decorated fields are encrypted immediately before the write. The in-memory instance is restored to plaintext after save |
 | Cassandra find/stream/eachRow | Decorated fields stay `enc:v1:` unless the query asks to decrypt them. Pass `{ decrypt: ['password'] }` to decrypt listed fields, or `{ decrypt: true }` to decrypt every decorated field |
-| HMAC query | A lookup on a field that declares `hmacField` is rewritten to that HMAC column. `{ nid: '123' }` becomes `{ nid_hmac: '<hmac>' }`. `{ password: '12345' }` becomes `{ hmac_password: '<hmac>' }`. `participant_by_nid` is rewritten to `participant_by_nid_hmac`. An empty HMAC result falls back to the original plaintext query. HMAC matching decrypts the stored value with that field's own type and still returns the stored ciphertext unless the query asked to decrypt |
+| HMAC query | A lookup on a field that declares `hmacField` is rewritten to that HMAC column. `{ nid: '123' }` becomes `{ nid_hmac: '<hmac>' }`. `{ password: '12345' }` becomes `{ hmac_password: '<hmac>' }`. Materialized view names are left unchanged, so a view lookup must pass the view keyed by the HMAC column. An empty HMAC result falls back to the original plaintext query. HMAC matching decrypts the stored value with that field's own type and still returns the stored ciphertext unless the query asked to decrypt |
 | HTTP response | The interceptor decrypts a field only when the controller method or class has `@Decrypt(['field_name'])`. Endpoints without that decorator keep encrypted values. Nested listed fields are decrypted. Cassandra UUID values are left intact so they still serialize as strings |
 
 ### Query decrypt options
@@ -353,6 +353,7 @@ const rows = await this.participantModel.findAsync(
   { decrypt: ['nid'] },
 );
 // wrap rewrites the query to nid_hmac. Pass decrypt when the service needs plaintext nid.
+// If this lookup uses a materialized view, pass the view keyed by nid_hmac.
 ```
 
 ## Node 14 notes

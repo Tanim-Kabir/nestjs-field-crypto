@@ -43,3 +43,5 @@ These choices were made while creating the `nestjs-field-crypto` package.
 20. **Static DTO encryption.** `Crypto.encryptValue()` / `Crypto.decryptValue()` and the matching `FieldCryptoService` static methods encrypt or decrypt one DTO value without constructor injection. They use the Nest `FieldCryptoService` instance after `CryptoModule` starts, or a default instance that reads `FIELD_ENCRYPTION_KEY` from `process.env`.
 
 21. **Value kind.** `getValueKind()` reports whether a value is `encrypted`, `string`, `number`, `boolean`, `empty`, or `other`. `Crypto.isEncryptedValue()` is the standalone encrypted check.
+
+22. **HMAC materialized views.** An HMAC lookup rewrites the query field to the HMAC column and leaves the caller's `materialized_view` unchanged. If that HMAC lookup is empty and the view cannot query the plaintext field, fallback uses a schema view that can, or drops the view and allows filtering.

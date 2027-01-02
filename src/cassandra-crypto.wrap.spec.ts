@@ -194,4 +194,46 @@ describe('CassandraCryptoWrap', () => {
     expect(store[0].password.startsWith('enc:v1:')).toBe(true);
     expect(store[0].hmac_password).toBe(crypto.hmac('12345', 'password'));
   });
+
+  it('rewrites an HMAC lookup without changing the caller materialized view', async () => {
+    const { Model, store } = createModel();
+    wrap.wrapModel(Model, undefined, ParticipantCryptoEntity);
+
+    const instance = new Model({
+      id: '1',
+      nid: '1234567890',
+    });
+    await instance.saveAsync();
+
+    const rows = await Model.findAsync(
+      { nid: '1234567890' },
+      { materialized_view: 'accounts_by_nid_hmac' },
+    );
+
+    expect(rows).toHaveLength(1);
+    expect(Model.lastFindOptions.materialized_view).toBe('accounts_by_nid_hmac');
+    expect(store[0].nid_hmac).toBe(crypto.hmacNid('1234567890'));
+  });
+
+  it('falls back from an HMAC view to a plaintext view when the HMAC lookup is empty', async () => {
+    const { Model } = createModel();
+    Model._properties = {
+      schema: {
+        materialized_views: {
+          accounts_by_nid_hmac: { key: [['nid_hmac']] },
+          accounts_by_nid: { key: [['nid']] },
+        },
+      },
+    };
+    wrap.wrapModel(Model, undefined, ParticipantCryptoEntity);
+
+    const rows = await Model.findAsync(
+      { nid: 'missing' },
+      { materialized_view: 'accounts_by_nid_hmac' },
+    );
+
+    expect(rows).toHaveLength(0);
+    expect(Model.lastFindOptions.materialized_view).toBe('accounts_by_nid');
+    expect(Model.lastFindOptions.decrypt).toBeUndefined();
+  });
 });

@@ -1,6 +1,6 @@
 {
   "name": "nestjs-field-crypto",
-  "version": "0.1.4",
+  "version": "0.1.5",
   "description": "NestJS field-level AES-256-GCM encryption with @Encrypted write decorators, Cassandra wrapping, HMAC lookup, query-option decrypt, and endpoint @Decrypt response fields.",
   "keywords": [
     "nestjs",
